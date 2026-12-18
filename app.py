@@ -236,11 +236,7 @@ def summary_step() -> None:
 
     summary = st.session_state.summary
     if summary.empty:
-        st.warning("No summary is available yet.")
-        if st.button("Upload CSV"):
-            reset_flow()
-            st.rerun()
-        return
+        st.info("All transactions were marked Ignore.")
 
     income, expense, budget = type_totals(summary)
     metric_cols = st.columns(3)
@@ -258,7 +254,7 @@ def summary_step() -> None:
 
     st.download_button(
         "Export summary CSV",
-        data=summary.to_csv(index=False).encode("utf-8"),
+        data=summary.to_csv(index=False, float_format="%.2f").encode("utf-8"),
         file_name="monthly_summary.csv",
         mime="text/csv",
         type="primary",

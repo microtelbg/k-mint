@@ -60,13 +60,22 @@ def normalize_csv(uploaded_file, source_bank: str, account: str, imported_at: st
     transaction_type = raw["transaction_type"].fillna("").astype(str).str.upper().str.strip()
     date_text = raw["date"].fillna("").astype(str).str.strip()
     parsed_dates = _parse_dates(date_text)
+    if parsed_dates.isna().any():
+        row = parsed_dates[parsed_dates.isna()].index[0] + 2
+        raise ValueError(f"Invalid date on CSV row {row}.")
+    if parsed_dates.dt.to_period("M").nunique() > 1:
+        raise ValueError("Upload transactions from one calendar month at a time.")
     date_values = parsed_dates.dt.date.astype(str)
-    date_values = date_values.mask(parsed_dates.isna(), date_text)
     month_values = parsed_dates.dt.to_period("M").astype(str)
-    month_values = month_values.mask(parsed_dates.isna(), "")
     description = raw["description"].fillna("").astype(str).map(_clean_text)
     merchant = description.map(_merchant_from_description)
-    amount = raw["amount"].map(_parse_money).abs()
+    amounts = []
+    for index, value in raw["amount"].items():
+        try:
+            amounts.append(_parse_money(value))
+        except ValueError as exc:
+            raise ValueError(f"Invalid amount on CSV row {index + 2}.") from exc
+    amount = pd.Series(amounts, index=raw.index).abs()
     signed_amount = amount.where(transaction_type == "CREDIT", -amount)
 
     transactions = pd.DataFrame(
@@ -96,10 +105,11 @@ def _read_csv(uploaded_file) -> pd.DataFrame:
     content = uploaded_file.getvalue()
     for skiprows in range(0, 6):
         try:
-            frame = pd.read_csv(BytesIO(content), skiprows=skiprows)
+            frame = pd.read_csv(BytesIO(content), skiprows=skiprows, dtype=str, skip_blank_lines=False)
         except UnicodeDecodeError:
-            frame = pd.read_csv(BytesIO(content), encoding="latin-1", skiprows=skiprows)
+            frame = pd.read_csv(BytesIO(content), encoding="latin-1", skiprows=skiprows, dtype=str, skip_blank_lines=False)
         if len(frame.columns) > 1:
+            frame.index += skiprows
             return frame.dropna(how="all")
     raise ValueError(f"Could not read CSV file: {getattr(uploaded_file, 'name', 'uploaded.csv')}")
 
@@ -112,28 +122,23 @@ def _validate_import_columns(raw: pd.DataFrame) -> None:
             f"{', '.join(IMPORT_COLUMNS)}. Missing: {', '.join(missing)}"
         )
 
-    invalid_types = sorted(
-        set(raw["transaction_type"].dropna().astype(str).str.upper().str.strip())
-        - {"DEBIT", "CREDIT"}
-    )
-    if invalid_types:
-        raise ValueError(
-            "transaction_type must contain only DEBIT or CREDIT. "
-            f"Found: {', '.join(invalid_types)}"
-        )
+    if raw.empty:
+        raise ValueError("No transaction rows found in the CSV.")
+    types = raw["transaction_type"].fillna("").str.upper().str.strip()
+    invalid = ~types.isin(["DEBIT", "CREDIT"])
+    if invalid.any():
+        row = types[invalid].index[0] + 2
+        raise ValueError(f"Invalid transaction_type on CSV row {row}. Expected DEBIT or CREDIT.")
 
 
 def _parse_money(value) -> float:
-    if pd.isna(value):
-        return 0.0
     text = str(value).strip()
-    if not text:
-        return 0.0
     is_parenthesized = text.startswith("(") and text.endswith(")")
-    cleaned = re.sub(r"[^0-9.\-]", "", text)
-    if cleaned in {"", "-", "."}:
-        return 0.0
-    amount = float(cleaned)
+    if is_parenthesized:
+        text = text[1:-1].strip()
+    if not re.fullmatch(r"[+-]?\$?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?|\.\d+)", text):
+        raise ValueError("Expected a monetary amount.")
+    amount = float(text.replace("$", "").replace(",", ""))
     return -abs(amount) if is_parenthesized else amount
 
 
