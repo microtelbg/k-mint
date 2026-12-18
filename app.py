@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import hashlib
+import csv
+from decimal import Decimal
 from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
+from household_expenses.bank_import import SLOTS, read_bank_file, merge_files
 
 from household_expenses.categorization import (
     VALID_TRANSACTION_TYPES,
@@ -160,15 +163,48 @@ def file_signature(uploaded_file) -> str:
     ).hexdigest()
 
 
+def bank_upload():
+    sources = {}
+    reconciliation = []
+    for slot, prefix in SLOTS.items():
+        upload = st.file_uploader(slot, type=["csv"], help=f"Expected filename prefix: {prefix}")
+        if upload is None:
+            continue
+        try:
+            rows = read_bank_file(slot, upload)
+        except (ValueError, csv.Error) as exc:
+            st.error(str(exc))
+            continue
+        sources[slot] = rows
+        totals = {kind: sum((Decimal(r[3]) for r in rows if r[0] == kind), Decimal(0))
+                  for kind in ("DEBIT", "CREDIT")}
+        reconciliation.append({"Account": slot, "Rows": len(rows), "Debits": f"{totals['DEBIT']:,.2f}",
+                               "Credits": f"{totals['CREDIT']:,.2f}"})
+    merged = None
+    if len(sources) == len(SLOTS):
+        try:
+            month, merged = merge_files(sources)
+        except ValueError as exc:
+            st.error(str(exc))
+    if merged:
+        st.caption(f"Reconciliation for {month}")
+        st.dataframe(pd.DataFrame(reconciliation), hide_index=True)
+        st.download_button("Download merged CSV", merged.getvalue(), merged.name, "text/csv")
+    return merged
+
+
 def upload_step() -> None:
     st.title("K-Mint Household Expenses")
-
-    uploaded_file = st.file_uploader(
-        "Upload monthly CSV file",
-        type=["csv"],
-        accept_multiple_files=False,
-        label_visibility="collapsed",
-    )
+    mode = st.radio("Import format", ["Monthly CSV", "Four bank exports"], horizontal=True)
+    if mode == "Four bank exports":
+        uploaded_file = bank_upload()
+        if uploaded_file is None:
+            st.button("Continue", disabled=True)
+            return
+    else:
+        uploaded_file = st.file_uploader(
+            "Upload monthly CSV file", type=["csv"], label_visibility="collapsed"
+        )
 
     if uploaded_file is None:
         st.info("Drop one monthly CSV export here to begin.")
@@ -180,7 +216,7 @@ def upload_step() -> None:
         st.session_state.summary = empty_summary()
 
     st.success(f"Ready to import {uploaded_file.name}.")
-    if st.button("Next", type="primary"):
+    if st.button("Continue" if mode == "Four bank exports" else "Next", type="primary"):
         imported_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
         try:
             rules = load_keyword_rules(DEFAULT_RULES_PATH)
