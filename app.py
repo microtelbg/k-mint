@@ -15,6 +15,7 @@ from household_expenses.categorization import (
     load_keyword_rules,
 )
 from household_expenses.normalization import STANDARD_COLUMNS, normalize_uploaded_csvs
+from household_expenses.summary import empty_summary, summarize, type_totals
 
 
 DEFAULT_RULES_PATH = Path("config/keyword_rules.json")
@@ -29,7 +30,7 @@ st.set_page_config(page_title="K-Mint Household Expenses", layout="wide")
 if st.session_state.get("app_state_version") != APP_STATE_VERSION:
     st.session_state.step = "upload"
     st.session_state.mapped_transactions = pd.DataFrame(columns=STANDARD_COLUMNS)
-    st.session_state.summary = pd.DataFrame(columns=["Type", "Category", "Subcategory", "Total"])
+    st.session_state.summary = empty_summary()
     st.session_state.category_map = load_category_map(DEFAULT_CATEGORIES_PATH)
     st.session_state.uploaded_file_signature = ""
     st.session_state.app_state_version = APP_STATE_VERSION
@@ -41,7 +42,7 @@ if "mapped_transactions" not in st.session_state:
 if "category_map" not in st.session_state:
     st.session_state.category_map = load_category_map(DEFAULT_CATEGORIES_PATH)
 if "summary" not in st.session_state:
-    st.session_state.summary = pd.DataFrame(columns=["Type", "Category", "Subcategory", "Total"])
+    st.session_state.summary = empty_summary()
 if "uploaded_file_signature" not in st.session_state:
     st.session_state.uploaded_file_signature = ""
 
@@ -49,7 +50,7 @@ if "uploaded_file_signature" not in st.session_state:
 def reset_flow() -> None:
     st.session_state.step = "upload"
     st.session_state.mapped_transactions = pd.DataFrame(columns=STANDARD_COLUMNS)
-    st.session_state.summary = pd.DataFrame(columns=["Type", "Category", "Subcategory", "Total"])
+    st.session_state.summary = empty_summary()
     st.session_state.uploaded_file_signature = ""
 
 
@@ -139,26 +140,6 @@ def render_review_table(transactions: pd.DataFrame) -> None:
         row_cols[6].text_input("Notes", key=notes_key, label_visibility="collapsed")
 
 
-def summarize(transactions: pd.DataFrame) -> pd.DataFrame:
-    summary_source = transactions.copy()
-    summary_source = summary_source[summary_source["Type"] != "Ignore"]
-    summary_source["Summary Amount"] = summary_source["Amount"].abs()
-    return (
-        summary_source.groupby(["Type", "Category", "Subcategory"], as_index=False)["Summary Amount"]
-        .sum()
-        .rename(columns={"Summary Amount": "Total"})
-        .sort_values(["Type", "Category", "Subcategory"])
-        .reset_index(drop=True)
-    )
-
-
-def type_totals(summary: pd.DataFrame) -> tuple[float, float, float]:
-    totals = summary.groupby("Type")["Total"].sum()
-    income = float(totals.get("Income", 0.0))
-    expense = float(totals.get("Expense", 0.0))
-    return income, expense, income - expense
-
-
 def table_height(row_count: int) -> int:
     header_height = 38
     row_height = 35
@@ -196,7 +177,7 @@ def upload_step() -> None:
     signature = file_signature(uploaded_file)
     if signature != st.session_state.uploaded_file_signature:
         st.session_state.mapped_transactions = pd.DataFrame(columns=STANDARD_COLUMNS)
-        st.session_state.summary = pd.DataFrame(columns=["Type", "Category", "Subcategory", "Total"])
+        st.session_state.summary = empty_summary()
 
     st.success(f"Ready to import {uploaded_file.name}.")
     if st.button("Next", type="primary"):

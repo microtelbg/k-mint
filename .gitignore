@@ -1,0 +1,9 @@
+.venv/
+.DS_Store
+__pycache__/
+*.pyc
+.streamlit/secrets.toml
+service_account.json
+*.csv
+!config/category_rules.csv
+exports/
