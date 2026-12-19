@@ -220,6 +220,7 @@ def upload_step() -> None:
         imported_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
         try:
             rules = load_keyword_rules(DEFAULT_RULES_PATH)
+            st.session_state.category_map = load_category_map(DEFAULT_CATEGORIES_PATH)
             normalized = normalize_uploaded_csvs(
                 uploaded_files=[uploaded_file],
                 source_bank=DEFAULT_SOURCE_BANK,

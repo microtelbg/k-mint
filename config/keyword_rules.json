@@ -21,7 +21,7 @@
     "type": "Expense",
     "category": "Housing",
     "subcategory": "Mortgage",
-    "keywords": ["mortgage"]
+    "keywords": ["mortgage", "pennymac"]
   },
   {
     "type": "Expense",
@@ -57,7 +57,7 @@
     "type": "Expense",
     "category": "Utilities",
     "subcategory": "Water",
-    "keywords": ["PNP BILLPAYMENT"]
+    "keywords": ["PNP BILLPAYMENT", "city of oldsmar utility"]
   },
   {
     "type": "Expense",
@@ -77,12 +77,6 @@
     "subcategory": "Cleaning",
     "keywords": ["roberta ribeiro"]
   },
-    {
-    "type": "Expense",
-    "category": "House Maintanance",
-    "subcategory": "Cleaning",
-    "keywords": ["roberta ribeiro"]
-  },
   {
     "type": "Expense",
     "category": "House Maintanance",
@@ -91,15 +85,21 @@
   },
   {
     "type": "Expense",
+    "category": "House Maintanance",
+    "subcategory": "Pool Service",
+    "keywords": ["sunset elite pool"]
+  },
+  {
+    "type": "Expense",
     "category": "Subscriptions",
     "subcategory": "Streaming",
-    "keywords": ["netflix", "spotify", "youtube tv"]
+    "keywords": ["netflix", "spotify", "youtube tv", "google youtubetv"]
   },
   {
     "type": "Expense",
     "category": "Subscriptions",
     "subcategory": "Software",
-    "keywords": ["apple.com", "github", "openai","amzn digital"]
+    "keywords": ["apple.com", "github", "openai","amzn digital", "web authorized pmt paypal"]
   },
   {
     "type": "Expense",
@@ -123,7 +123,12 @@
     "type": "Expense",
     "category": "Shopping",
     "subcategory": "Department Stores",
-    "keywords": ["ross", "target","walmart","wal-mart","wm supercenter","burlington", "tj maxx", "marshalls"]
+    "keywords": ["ross", "target","walmart","wal-mart","wm supercenter","burlington", "tj maxx", "marshalls", "five below", "bealls florida"]
+  },
+  {
+    "category": "Shopping",
+    "subcategory": "Department Stores",
+    "keywords": ["burlington stores", "dollar tree", "ikea", "barnes & noble", "ross stores"]
   },
   {
     "type": "Expense",
@@ -147,7 +152,7 @@
     "type": "Expense",
     "category": "Transportation",
     "subcategory": "Gas",
-    "keywords": ["shell", "chevron", "exxon", "circle k", "wawa", "7-eleven", "texaco", "thorntons","racetrac"]
+    "keywords": ["shell", "chevron", "exxon", "circle k", "wawa", "7-eleven", "texaco", "thorntons","racetrac", "circlek"]
   },
   {
     "type": "Expense",
@@ -171,7 +176,12 @@
     "type": "Expense",
     "category": "Food & Dining",
     "subcategory": "Restaurants",
-    "keywords": ["restaurant", "doordash", "uber eats", "steak-n-shake", "chipotle", "chick-fil-a", "first watch", "mandola", "hottunasushi.com", "tropical smoothie cafe","hungry howies", "mcdonald", "panera"]
+    "keywords": ["restaurant", "doordash", "uber eats", "steak-n-shake", "chipotle", "chick-fil-a", "first watch", "mandola", "hottunasushi.com", "tropical smoothie cafe","hungry howies", "mcdonald", "panera", "five guys"]
+  },
+  {
+    "category": "Food & Dining",
+    "subcategory": "Restaurants",
+    "keywords": ["steak 'n shake", "steak n shake", "sara's kebab house", "mandola's", "bahama brz", "dd br q35", "db br q35", "pineapple jacks"]
   },
   {
     "type": "Expense",
@@ -183,7 +193,7 @@
     "type": "Expense",
     "category": "Health",
     "subcategory": "Dentist",
-    "keywords": ["rudolph m wagner","knellinger dental"]
+    "keywords": ["rudolph m wagner","knellinger dental", "wagner orthodontics"]
   },
   {
     "type": "Expense",
@@ -207,7 +217,7 @@
     "type": "Ignore",
     "category": "Transfers",
     "subcategory": "Credit Card Payment",
-    "keywords": ["mobile payment thank you", "credit card", "monthly maintenance fee", "amex payment"]
+    "keywords": ["payment thank you", "credit card", "monthly maintenance fee", "amex payment"]
   },
   {
     "type": "Ignore",
